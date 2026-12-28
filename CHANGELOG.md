@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Flaky watcher regression test.** `BoundedGenerationExecutorWatcherTest` asserted
+  `isAccepting()` immediately after the teardown callback's latch fired, racing the
+  watcher thread that opens the replacement generation after the callback returns.
+  Both watcher tests now wait for the accepting transition, so CI no longer fails on
+  the race while still proving the interrupted watcher reaches it.
 - **Release notes extracted the wrong changelog section.** The workflow extracted
   `[2.3.1]` while claiming `[2.3.2]` (and had previously pinned a literal version).
   It now extracts the section for the tag with `awk` and fails when that section is

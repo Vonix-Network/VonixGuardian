@@ -65,9 +65,7 @@ class BoundedGenerationExecutorWatcherTest {
                 .isTrue();
         assertThat(callbacks).hasValue(1);
         assertThat(sawInterrupt).isTrue();
-        assertThat(executor.isAccepting())
-                .as("the replacement generation must open once the old one terminates")
-                .isTrue();
+        awaitAccepting(executor, "the replacement generation must open once the old one terminates");
 
         executor.reset(null);
     }
@@ -110,9 +108,24 @@ class BoundedGenerationExecutorWatcherTest {
                 .as("repeated interrupts must not abandon the callback chain")
                 .isTrue();
         assertThat(callbacks).hasValue(1);
-        assertThat(executor.isAccepting()).isTrue();
+        awaitAccepting(executor, "repeated interrupts must not stop the replacement generation opening");
 
         executor.reset(null);
+    }
+
+    /**
+     * The deferred callback runs before the replacement generation opens, so the
+     * callback's latch does not imply {@link BoundedGenerationExecutor#isAccepting()}
+     * has flipped yet. Wait for the state transition instead of racing the watcher
+     * thread's next lock acquisition.
+     */
+    private static void awaitAccepting(BoundedGenerationExecutor executor, String description)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5L);
+        while (!executor.isAccepting() && System.nanoTime() < deadline) {
+            Thread.sleep(5L);
+        }
+        assertThat(executor.isAccepting()).as(description).isTrue();
     }
 
     private static Thread awaitThread(String name) throws InterruptedException {
