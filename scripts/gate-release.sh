@@ -316,9 +316,53 @@ if [ "$LOADER" = "fabric" ]; then
         die "fabric installer did not produce fabric-server-launch.jar"
     fi
     if [ ! -f "$WORK/mods/fabric-api-${FABRIC_API}.jar" ]; then
-        curl -fsSL --retry 3 --retry-delay 2 -o "$WORK/mods/fabric-api-${FABRIC_API}.jar" \
+        API_JAR="$WORK/mods/fabric-api-${FABRIC_API}.jar"
+        curl -fsSL --retry 3 --retry-delay 2 -o "$API_JAR" \
             "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/${FABRIC_API}/fabric-api-${FABRIC_API}.jar" \
             || die "fabric-api ${FABRIC_API} download failed"
+        # Fabric API 1.18.2 (and some legacy releases) publishes a 4 KiB core
+        # metadata jar on Maven while the runnable bundle with nested API modules
+        # is distributed through Modrinth. Detect the stub and fetch the full,
+        # exact-version bundle so SERVER_STARTING exists at runtime.
+        if ! python3 - "$API_JAR" "$FABRIC_API" "$WORK/mods" <<'PY'
+import json, os, sys, urllib.request, zipfile
+jar, version, mods_dir = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    with zipfile.ZipFile(jar) as z:
+        names = z.namelist()
+    if any(n.startswith('META-INF/jars/') and n.endswith('.jar') for n in names):
+        sys.exit(0)
+except Exception:
+    pass
+url = 'https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22' + os.environ.get('VG_GATE_MC', '') + '%22%5D&loaders=%5B%22fabric%22%5D'
+if not os.environ.get('VG_GATE_MC'):
+    # Fall back to the Minecraft suffix of the Fabric API version (e.g. +1.18.2).
+    mc = version.split('+', 1)[1] if '+' in version else ''
+    url = 'https://api.modrinth.com/v2/project/fabric-api/version?game_versions=%5B%22' + mc + '%22%5D&loaders=%5B%22fabric%22%5D'
+req = urllib.request.Request(url, headers={'User-Agent': 'VonixGuardianGate/2.3.2'})
+with urllib.request.urlopen(req, timeout=30) as r:
+    versions = json.load(r)
+match = next((v for v in versions if v.get('version_number') == version), None)
+if not match or not match.get('files'):
+    sys.exit(1)
+files = [f for f in match['files'] if f.get('primary')] or match['files']
+url = files[0]['url']
+tmp = jar + '.full'
+with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'VonixGuardianGate/2.3.2'}), timeout=60) as r, open(tmp, 'wb') as out:
+    while True:
+        chunk = r.read(1024 * 256)
+        if not chunk:
+            break
+        out.write(chunk)
+if os.path.getsize(tmp) < 100000:
+    os.remove(tmp)
+    sys.exit(1)
+os.replace(tmp, jar)
+print('resolved full Fabric API bundle for ' + version, file=sys.stderr)
+PY
+        then
+            die "fabric-api ${FABRIC_API} download is a metadata-only stub and the full bundle could not be resolved"
+        fi
     fi
     printf 'serverJar=server.jar\n' > "$WORK/fabric-server-launcher.properties"
 else

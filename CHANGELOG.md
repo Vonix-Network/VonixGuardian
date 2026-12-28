@@ -26,6 +26,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Fabric 1.18.2 could not bootstrap from the Maven Fabric API artifact.** Maven
+  publishes `fabric-api:0.77.0+1.18.2` as a 4.8 KiB metadata-only core jar, so
+  `ServerLifecycleEvents` was missing at runtime and the mod logged `init failed`
+  after `Done`. `scripts/gate-release.sh` now detects a stub Fabric API jar and
+  resolves the exact-version full bundle from Modrinth before booting; verified by
+  booting the 1.18.2 Fabric jar on a throwaway server.
+- **Fabric 1.19.2 `HopperBlockEntityMixin` failed to apply.** The 1.19.2
+  `ejectItems` parameter is `Container`, not `HopperBlockEntity`; the injector
+  descriptors now match the 1.19.2 method, and the bridge accepts `Container`.
+- **NeoForge 26.1.2 `ConcretePowderBlockMixin` failed to apply.** The 26.1.2
+  `updateShape` signature takes `LevelReader`, `ScheduledTickAccess`, and
+  `RandomSource`; the injector now uses that descriptor and parameter order.
 - **Flaky watcher regression test.** `BoundedGenerationExecutorWatcherTest` asserted
   `isAccepting()` immediately after the teardown callback's latch fired, racing the
   watcher thread that opens the replacement generation after the callback returns.

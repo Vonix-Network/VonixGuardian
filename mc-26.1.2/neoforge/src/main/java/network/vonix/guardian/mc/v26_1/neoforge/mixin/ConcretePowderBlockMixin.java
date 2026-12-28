@@ -6,8 +6,10 @@ package network.vonix.guardian.mc.v26_1.neoforge.mixin;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.ConcretePowderBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import network.vonix.guardian.mc.v26_1.neoforge.NeoForgeMixinBridge;
@@ -31,8 +33,10 @@ public abstract class ConcretePowderBlockMixin {
         return changed;
     }
 
-    @Inject(method = "updateShape", at = @At("RETURN"))
-    private void vg$updateShapeForm(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos, CallbackInfoReturnable<BlockState> cir) {
+    @Inject(method = "updateShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/world/level/ScheduledTickAccess;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Lnet/minecraft/world/level/block/state/BlockState;", at = @At("RETURN"))
+    private void vg$updateShapeForm(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos neighborPos, BlockState neighborState,
+                                    RandomSource random, CallbackInfoReturnable<BlockState> cir) {
         try {
             BlockState result = cir.getReturnValue();
             if (result == null || state == null || result.is(state.getBlock())) return;
