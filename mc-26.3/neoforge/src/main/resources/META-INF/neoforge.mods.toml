@@ -6,8 +6,8 @@ issueTrackerURL = "${mod_issue_tracker}"
 [[mixins]]
 config = "vg-neoforge.mixins.json"
 
-# BETA cell: NeoForge 26.3 has no stable release. Artifact / [[mods]].version
-# is the cell-local project version (root mod_version plus a -beta suffix).
+# NeoForge 26.3 has no stable loader yet; the loader pin is 26.3.0.6-beta.
+# Artifact / [[mods]].version is the unified root mod_version with no suffix.
 # Re-pin the neoforge versionRange when NeoForge cuts stable 26.3.
 [[mods]]
 modId = "${mod_id}"

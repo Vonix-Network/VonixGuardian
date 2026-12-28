@@ -172,7 +172,7 @@ EventGate        │   query/       ▼
 
 ### 3.1 `action/` — what events exist
 
-- `ActionType` enum: **39 stable action types** (block break, block place,
+- `ActionType` enum: **43 stable action types** (block break, block place,
   container in/out, sign edit, chat, command, login, death, kill, …).
   Every constant carries `id` (DB key), `token` (CLI alias),
   `category` (family for `a:<family>` expansion), and `sign`

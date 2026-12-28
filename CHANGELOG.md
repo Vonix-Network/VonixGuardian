@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **CI release gate on pull requests and releases.** `scripts/gate-release.sh` now
+  installs and boots Forge, NeoForge, or Fabric for the jar's target lane, resolves
+  Java from `--jdk`, `VG_GATE_JAVA`, `JAVA_HOME`, or `PATH`, checks every
+  `vg*.mixins.json` mixin class (including NeoForge's `vg-neoforge.mixins.json`),
+  verifies `Done` plus VonixGuardian bootstrap and `/vg` registration, drives the
+  command surface over RCON, and in `full` mode requires `#preview` to leave the
+  world untouched before running a real rollback. `boot` mode covers the 26.x lanes.
+  `.github/workflows/gate.yml` boot-checks all thirteen jars through `build.yml` on
+  pull requests/pushes and through `release.yml` on tags; the 1.18.2–1.21.1 lanes
+  run the rollback scene, and the release job is blocked unless the gate is green.
+- `release.yml` runs `:core:test` before publishing, so a tag release does not rely
+  only on PR CI.
+- `build.yml` now builds the three cells that were missing (26.2 NeoForge, 26.2
+  Fabric, 26.3 Fabric) and pins Gradle 9.2.0 for 26.1.2 NeoForge.
+
+### Fixed
+
+- **Release notes extracted the wrong changelog section.** The workflow extracted
+  `[2.3.1]` while claiming `[2.3.2]` (and had previously pinned a literal version).
+  It now extracts the section for the tag with `awk` and fails when that section is
+  missing.
+- **The gate's preview check could not fail.** A `#preview` that mutated the world
+  only printed `NO` and the gate still passed. It now fails the gate, and also fails
+  if the block-state read used for the check returns nothing. Mixin config discovery
+  no longer hardcodes `vg.mixins.json`.
+- Docs truth pass: `README.md`, `docs/INSTALL.md`, `docs/DEVELOPMENT.md`,
+  `docs/FAQ.md`, `docs/DATABASE.md`, `docs/COMMON-V2-REPOSITORY.md`,
+  `docs/COREPROTECT-COMPARISON.md`, `docs/USAGE.md`, `docs/ARCHITECTURE.md`,
+  `AGENTS.md`, and `TODO.md` now state release `2.3.2` (not `2.2.x`), 43 action
+  types, thirteen jars/cells, and the real `Done`/bootstrap ordering. The stale 26.3
+  note claiming a `-beta` jar suffix is removed.
+
+### Verification
+
+- Core targeted tests (JDK 17, `-PbuildProfile=coreonly :core:test` on
+  `ReleaseGateWiringTest`, `RetentionAndConfirmDefaultsTest`, `ProfileWiringTest`,
+  `VersionCommonIdentityTest`): 13 tests, 0 failures, after the last edit.
+- `bash -n scripts/gate-release.sh` passes; `build.yml`, `gate.yml`, and `release.yml`
+  parse as YAML.
+- Real-server gate runs against the existing 2.3.2 jars on the remote Linux test host:
+  - Forge 1.18.2 (40.3.12, JDK 17, `full`): GATE PASSED — boot + bootstrap + `/vg`,
+    commands, preview non-mutation, 0 mutation failures, clean stop.
+  - NeoForge 1.21.1 (21.1.93, JDK 21, `full`): GATE PASSED.
+  - Fabric 1.20.1 (loader 0.15.11, fabric-api 0.92.2+1.20.1, JDK 17, `full`): GATE PASSED.
+  - NeoForge 26.3 (loader pin 26.3.0.6-beta, JDK 25, `boot`): GATE PASSED.
+  - Fabric 26.3 (loader 0.19.5, fabric-api 0.161.0+26.3, JDK 25, `boot`): GATE PASSED.
+- Not verified in this pass: the new GitHub Actions workflows have not run in GitHub CI
+  (no push or tag was made). The remaining eight lanes are wired in `gate.yml` and
+  `build.yml`; their first proof is the first CI run.
+
 ## [2.3.2] - 2026-11-15
 
 Rollback now completes on the paths that kept failing. A live batch went from **1 applied to 880

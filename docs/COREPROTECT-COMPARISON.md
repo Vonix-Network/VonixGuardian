@@ -1,6 +1,6 @@
 # VonixGuardian vs CoreProtect — Complete Difference Matrix
 
-**Current `2.2.0` release:** thirteen primary jars (Fabric and Forge on 1.18.2, 1.19.2, and 1.20.1; Fabric and NeoForge on 1.21.1; NeoForge on 26.1.2; Fabric and NeoForge on 26.2 and 26.3). Schema **v9** (`Schema.CURRENT_VERSION`). The published `3.0.0-m1` entry remains a separate two-cell preview milestone and is preserved below as historical provenance; this release does not relabel or erase it. CoreProtect reference pin remains public tag `v24.0` commit `b5f534fd2c735c6f094cda8ca50a66324e81b048`. The NeoForge 26.3 cell compiles against loader pin `26.3.0.6-beta`; the jar version is `2.2.0`.
+**Current `2.3.2` release:** thirteen primary jars (Fabric and Forge on 1.18.2, 1.19.2, and 1.20.1; Fabric and NeoForge on 1.21.1; NeoForge on 26.1.2; Fabric and NeoForge on 26.2 and 26.3). Schema **v9** (`Schema.CURRENT_VERSION`). The published `3.0.0-m1` entry remains a separate two-cell preview milestone and is preserved below as historical provenance; this release does not relabel or erase it. CoreProtect reference pin remains public tag `v24.0` commit `b5f534fd2c735c6f094cda8ca50a66324e81b048`. The NeoForge 26.3 cell compiles against loader pin `26.3.0.6-beta`; the jar version is `2.3.2`.
 
 ### Historical prerelease provenance
 
@@ -14,7 +14,7 @@ Implemented on this tree and **not** complete CoreProtect v24 parity:
 
 - Thirteen primary jars. Schema v7 `pair_id` / `inventory_slot`, v8 `vg_repair_required` / `vg_sink_outbox`, and v9 `vg_actions(ts, id)`. Current schema version is 9.
 - Player-inventory identity replacements are pair-atomic at admission, JDBC insert, quarantine group write, and group ACK. Rollback compensates a failed second half when possible and otherwise persists repair-required rows.
-- `/vg reload`, `/vg undo` (world revert for non-legacy entries), `/vg migrate-db`, `/vg teleport`, `/vg give`, auto-purge, PreLogEvent, 40 action types, and sign/NBT columns exist.
+- `/vg reload`, `/vg undo` (world revert for non-legacy entries), `/vg migrate-db`, `/vg teleport`, `/vg give`, auto-purge, PreLogEvent, 43 action types, and sign/NBT columns exist.
 
 Material **unresolved** CoreProtect v24 gaps (honest, not implemented here):
 

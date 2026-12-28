@@ -11,23 +11,23 @@ instead. This document is for people writing or modifying mod code.
 
 ## 1. Prerequisites
 
-VonixGuardian targets six Minecraft versions across three mod loaders, which
+VonixGuardian targets seven Minecraft versions across three mod loaders, which
 means the toolchain has to straddle three Java generations.
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| JDK 25 | required | needed by `mc-26.1.2`, `mc-26.2`, and the beta `mc-26.3` NeoForge cells, plus the Fabric 26.2/26.3 cells |
+| JDK 25 | required | needed by `mc-26.1.2`, `mc-26.2`, and `mc-26.3` (NeoForge plus Fabric 26.2/26.3) |
 | JDK 21 | required | needed by `mc-1.21.1` (NeoForge + Fabric on MC 1.21.1 compile against Java 21) |
 | JDK 17 | required | needed by `mc-1.18.2`, `mc-1.19.2`, `mc-1.20.1` (Forge & Fabric) and by `core/` |
 | Gradle | 8.10.2 wrapper; 9.2.0+ for 26.x NeoForge; 9.6.0+ for Fabric 26.x | use `./gradlew` for 1.18–1.21 cells. 26.x NeoForge needs Gradle 9.2.0+; Fabric 26.x needs Gradle 9.6.0+ (`-PbuildProfile=mc262fabric` / `mc263fabric`). Do not globally bump the wrapper (see P1-G-003). |
 | Git | any modern | tags drive the release workflow |
 | IntelliJ IDEA Community | recommended | the project is laid out for IntelliJ's Gradle import. VS Code with the Gradle/Java extensions works, but ForgeGradle/NeoGradle run configurations are auto-generated for IntelliJ |
 
-Both JDKs must be discoverable. The simplest layout is to install both with
-your distro's package manager (or [SDKMAN](https://sdkman.io/)) and let Gradle's
-toolchain provisioner pick the right one per module — `gradle.properties`
-declares the toolchain version and Gradle will download a matching JDK
-automatically if neither installed copy matches.
+All three JDKs (17, 21, 25) must be discoverable. The simplest layout is to
+install them with your distro's package manager (or [SDKMAN](https://sdkman.io/))
+and let Gradle's toolchain provisioner pick the right one per module —
+each module's `build.gradle` declares its toolchain version and Gradle will
+download a matching JDK automatically if no installed copy matches.
 
 Verify your install:
 
@@ -50,19 +50,18 @@ VonixGuardian/
 │                                  #   RollbackEngine, Guardian facade, theme,
 │                                  #   command parser. Pure Java 17, no MC deps.
 ├── mc-1.18.2/
-│   ├── common/                    # shared loader bridge for this MC version
-│   └── forge/                     # Forge entrypoint + event subscribers
-├── mc-1.19.2/
-│   ├── common/
-│   └── forge/
-├── mc-1.20.1/
-│   ├── common/
 │   ├── fabric/                    # Fabric Loom build
 │   └── forge/                     # ForgeGradle build
-├── mc-1.21.1/
-│   ├── common/
+├── mc-1.19.2/
 │   ├── fabric/
-│   └── neoforge/                  # NeoGradle build (Forge → NeoForge split at 1.21)
+│   └── forge/
+├── mc-1.20.1/
+│   ├── fabric/
+│   └── forge/
+├── mc-1.21.1/
+│   ├── common/                    # shared 1.21.1 surface consumed by both loaders
+│   ├── fabric/
+│   └── neoforge/                  # ModDevGradle (Forge -> NeoForge split at 1.21)
 ├── mc-26.1.2/
 │   ├── common/
 │   └── neoforge/                  # Java 25 / Gradle 9.2.0
@@ -72,12 +71,13 @@ VonixGuardian/
 │   └── fabric/                    # Fabric Loom 1.17 (MC 26.2, Java 25)
 ├── mc-26.3/
 │   ├── common/
-│   ├── neoforge/                  # Java 25 / Gradle 9.2.0+; NeoForge 26.3.0.6-beta (beta cell)
+│   ├── neoforge/                  # Java 25 / Gradle 9.2.0+; NeoForge loader pin 26.3.0.6-beta
 │   └── fabric/                    # Fabric Loom 1.17 (MC 26.3, Java 25)
-├── buildSrc/                      # convention plugins shared by every module
+├── scripts/
+│   └── gate-release.sh            # headless boot + rollback release gate
 ├── gradle/
 │   └── libs.versions.toml         # single version catalog (loader versions, Mojang mappings, deps)
-├── .github/workflows/             # build.yml + release.yml
+├── .github/workflows/             # build.yml + gate.yml + release.yml
 ├── docs/                          # this guide, ARCHITECTURE.md, etc.
 ├── settings.gradle                # enumerates every module
 └── gradlew / gradlew.bat          # the wrapper — always use it
@@ -97,34 +97,40 @@ These rules are enforced by review, not by the build — please respect them.
 
 ## 3. Building
 
-The default top-level build produces **8 jars**:
+The release matrix produces **13 jars** across the supported cells. Each lands
+under `<module>/build/libs/` and embeds the root `mod_version` (`2.3.2`):
 
-| Module | Output |
-|--------|--------|
-| `mc-1.18.2:forge` | `VonixGuardian-1.18.2-forge-<ver>.jar` |
-| `mc-1.19.2:forge` | `VonixGuardian-1.19.2-forge-<ver>.jar` |
-| `mc-1.20.1:forge` | `VonixGuardian-1.20.1-forge-<ver>.jar` |
-| `mc-1.20.1:fabric` | `VonixGuardian-1.20.1-fabric-<ver>.jar` |
-| `mc-1.21.1:fabric` | `VonixGuardian-1.21.1-fabric-<ver>.jar` |
-| `mc-1.21.1:neoforge` | `VonixGuardian-1.21.1-neoforge-<ver>.jar` |
-| `mc-1.19.2:fabric` | `VonixGuardian-1.19.2-fabric-<ver>.jar` |
-| `mc-1.18.2:fabric` | `VonixGuardian-1.18.2-fabric-<ver>.jar` |
+| Module | Profile | JDK / Gradle | Artifact |
+|--------|---------|--------------|----------|
+| `mc-1.18.2:forge` | `mc1182` | 17 / 8.10.2 | `vonixguardian-forge-1.18.2-<ver>.jar` |
+| `mc-1.18.2:fabric` | `mc1182` | 17 / 8.10.2 | `vonixguardian-fabric-1.18.2-<ver>.jar` |
+| `mc-1.19.2:forge` | `mc1192` | 17 / 8.10.2 | `vonixguardian-forge-1.19.2-<ver>.jar` |
+| `mc-1.19.2:fabric` | `mc1192` | 17 / 8.10.2 | `vonixguardian-fabric-1.19.2-<ver>.jar` |
+| `mc-1.20.1:forge` | `mc1201` | 17 / 8.10.2 | `vonixguardian-forge-1.20.1-<ver>.jar` |
+| `mc-1.20.1:fabric` | `mc1201` | 17 / 8.10.2 | `vonixguardian-fabric-1.20.1-<ver>.jar` |
+| `mc-1.21.1:neoforge` | `mc1211` | 21 / 8.10.2 | `vonixguardian-neoforge-1.21.1-<ver>.jar` |
+| `mc-1.21.1:fabric` | `mc1211` | 21 / 8.10.2 | `vonixguardian-fabric-1.21.1-<ver>.jar` |
+| `mc-26.1.2:neoforge` | `mc2612` | 25 / 9.2.0 | `vonixguardian-neoforge-26.1.2-<ver>.jar` |
+| `mc-26.2:neoforge` | `mc262` | 25 / 9.2.0 | `vonixguardian-neoforge-26.2-<ver>.jar` |
+| `mc-26.2:fabric` | `mc262fabric` | 25 / 9.6.0 | `vonixguardian-fabric-26.2-<ver>.jar` |
+| `mc-26.3:neoforge` | `mc263` | 25 / 9.2.0 | `vonixguardian-neoforge-26.3-<ver>.jar` |
+| `mc-26.3:fabric` | `mc263fabric` | 25 / 9.6.0 | `vonixguardian-fabric-26.3-<ver>.jar` |
 
-Each lands under `<module>/build/libs/`.
+Use the scoped profiles. Configuring Fabric 26.x Loom 1.17 together with the
+1.18–1.21 Loom cells in one invocation is unsupported, so CI builds each cell
+in its own job.
 
 ```bash
-# Build everything (CI does this on every push)
-./gradlew build
+# Core library + its tests
+./gradlew -PbuildProfile=coreonly :core:test --no-daemon
 
-# Just the core library + its tests
-./gradlew :core:test
+# A single loader cell (repeat per profile/module; see the table above)
+./gradlew -PbuildProfile=mc1211 :mc-1.21.1:fabric:build --no-daemon
+./gradlew -PbuildProfile=mc1201 :mc-1.20.1:forge:build --no-daemon
 
-# A single loader jar
-./gradlew :mc-1.21.1:fabric:build
-./gradlew :mc-1.20.1:forge:build
-
-# Clean everything (rare — the wrapper caches loader toolchains)
-./gradlew clean
+# 26.x NeoForge cells use a Gradle 9.2.0 install; Fabric 26.x uses Gradle 9.6.0
+gradle -PbuildProfile=mc263 :mc-26.3:neoforge:build --no-daemon
+gradle -PbuildProfile=mc263fabric :mc-26.3:fabric:build --no-daemon
 ```
 
 The first build per loader is slow: ForgeGradle downloads MCP mappings,
@@ -319,31 +325,44 @@ section at tag time.
 
 ## 9. Continuous Integration
 
-Two GitHub Actions workflows live in `.github/workflows/`:
+Three GitHub Actions workflows live in `.github/workflows/`:
 
 ### `build.yml`
 
-- **Triggers:** every `push` and every `pull_request` against `main`.
-- **Job:** checkout → set up JDK 17 + 21 → `./gradlew build` → upload jars
-  as workflow artifacts.
+- **Triggers:** every `push` to `main`/`release/**`, every `pull_request`, and
+  `workflow_dispatch`.
+- **Jobs:** `core` runs `:core:test` on JDK 21; `jars` builds all **13 cells**
+  in a matrix using the per-cell JDK and Gradle pins; `gate` calls the reusable
+  `gate.yml` workflow to boot-check all thirteen jars.
 - **Required to pass** before any PR can merge.
+
+### `gate.yml`
+
+- **Trigger:** `workflow_call` from `build.yml` and `release.yml`.
+- **Jobs:** one matrix job per primary jar (13). Each downloads its built jar,
+  runs `scripts/gate-release.sh`, and requires artifact sanity (including every
+  registered mixin class), `Done`, VonixGuardian bootstrap, `/vg` registration,
+  and the command surface over RCON. The 1.18.2–1.21.1 lanes run `full` mode
+  (preview non-mutation plus the rollback scene); the 26.x lanes run `boot` mode.
 
 ### `release.yml`
 
-- **Trigger:** push of a tag matching `v*` (e.g. `v1.0.0`, `v1.1.0-rc1`).
-- **Job:** clean build of all **8 jars** → generate `SHA256SUMS` → create a
-  GitHub Release with the tag → attach the jars and `SHA256SUMS` as
-  release assets.
-- The CHANGELOG section for the matching version is used as the release body.
+- **Trigger:** push of a tag matching `v*` (e.g. `v1.0.0`, `v1.1.0-rc1`), or
+  `workflow_dispatch` (build and gate only; does not publish).
+- **Jobs:** `core` runs the core suite; the build jobs produce all **13 jars**;
+  `gate` boot-checks every jar; only then does `release` generate `SHA256SUMS`
+  and create a GitHub Release with the tag and assets.
+- The CHANGELOG section for the tagged version is extracted dynamically as the
+  release body; a missing section fails the release job.
 
 To cut a release:
 
 ```bash
 # 1. Bump version in gradle.properties (and any version refs)
 # 2. Move [Unreleased] -> [x.y.z] in CHANGELOG.md and date it
-# 3. Commit, then tag and push
-git tag -a v1.1.0 -m "VonixGuardian 1.1.0"
-git push origin v1.1.0
+# 3. Commit, then tag and push (the release job waits for the 13-lane gate)
+git tag -a v2.3.2 -m "VonixGuardian 2.3.2"
+git push origin v2.3.2
 ```
 
 The `release.yml` workflow takes it from there. If the build fails, delete

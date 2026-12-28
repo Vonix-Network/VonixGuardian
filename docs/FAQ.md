@@ -398,15 +398,20 @@ This keeps the data model stable and queryable across versions.
 
 ### Q39. How do I build from source?
 
+Use the scoped profile builds so Gradle does not configure conflicting Loom
+versions in one invocation:
+
 ```bash
-./gradlew build
+./gradlew -PbuildProfile=coreonly :core:test
+./gradlew -PbuildProfile=<profile> :<module>:build
 ```
 
-Produces eight loader jars under each `mc-<ver>/<loader>/build/libs/`. The
-`core` engine is packaged into each loader jar, nested under `META-INF/jars/` on Fabric and
-through the loader's supported JarInJar/shaded path on Forge-family loaders — there is no
-separate `core` artifact to install. CI builds the full matrix on every push
-to `main`.
+CI produces thirteen loader jars (one per supported MC/loader cell) under
+`mc-<ver>/<loader>/build/libs/`. The `core` engine is packaged into each loader
+jar, nested under `META-INF/jars/` on Fabric and through the loader's supported
+JarInJar/shaded path on Forge-family loaders — there is no separate `core`
+artifact to install. CI builds the full matrix on every push to `main` and
+boot-checks every jar in the release gate.
 
 ### Q40. Is there a public roadmap?
 

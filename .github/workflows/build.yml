@@ -36,16 +36,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { module: 'mc-26.3:neoforge',     profile: 'mc263',   jdk: '25', gradle: '9.2.0' }
-          - { module: 'mc-26.1.2:neoforge',   profile: 'mc2612',  jdk: '25' }
-          - { module: 'mc-1.21.1:neoforge', profile: 'mc1211', jdk: '21' }
-          - { module: 'mc-1.21.1:fabric',   profile: 'mc1211', jdk: '21' }
-          - { module: 'mc-1.20.1:fabric',   profile: 'mc1201', jdk: '17' }
-          - { module: 'mc-1.20.1:forge',    profile: 'mc1201', jdk: '17' }
-          - { module: 'mc-1.19.2:fabric',   profile: 'mc1192', jdk: '17' }
-          - { module: 'mc-1.19.2:forge',    profile: 'mc1192', jdk: '17' }
-          - { module: 'mc-1.18.2:fabric',   profile: 'mc1182', jdk: '17' }
-          - { module: 'mc-1.18.2:forge',    profile: 'mc1182', jdk: '17' }
+          - { module: 'mc-26.3:neoforge',     profile: 'mc263',        jdk: '25', gradle: '9.2.0' }
+          - { module: 'mc-26.2:neoforge',     profile: 'mc262',        jdk: '25', gradle: '9.2.0' }
+          - { module: 'mc-26.1.2:neoforge',   profile: 'mc2612',       jdk: '25', gradle: '9.2.0' }
+          - { module: 'mc-26.3:fabric',       profile: 'mc263fabric',  jdk: '25', gradle: '9.6.0' }
+          - { module: 'mc-26.2:fabric',       profile: 'mc262fabric',  jdk: '25', gradle: '9.6.0' }
+          - { module: 'mc-1.21.1:neoforge',   profile: 'mc1211',       jdk: '21' }
+          - { module: 'mc-1.21.1:fabric',     profile: 'mc1211',       jdk: '21' }
+          - { module: 'mc-1.20.1:fabric',     profile: 'mc1201',       jdk: '17' }
+          - { module: 'mc-1.20.1:forge',      profile: 'mc1201',       jdk: '17' }
+          - { module: 'mc-1.19.2:fabric',     profile: 'mc1192',       jdk: '17' }
+          - { module: 'mc-1.19.2:forge',      profile: 'mc1192',       jdk: '17' }
+          - { module: 'mc-1.18.2:fabric',     profile: 'mc1182',       jdk: '17' }
+          - { module: 'mc-1.18.2:forge',      profile: 'mc1182',       jdk: '17' }
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK ${{ matrix.jdk }}
@@ -84,6 +87,11 @@ jobs:
           echo "safe_name=$SAFE_NAME" >> $GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.jar.outputs.safe_name }}-jar
+          name: jar-${{ steps.jar.outputs.safe_name }}
           path: ${{ steps.jar.outputs.path }}
           retention-days: 30
+
+  gate:
+    name: release gate
+    needs: [core, jars]
+    uses: ./.github/workflows/gate.yml

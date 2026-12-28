@@ -7,7 +7,7 @@
  *
  * NeoForge has no stable 26.3 loader; this cell's loader pin is 26.3.0.6-beta.
  * The artifact version is the unified root `mod_version` (no per-cell suffix)
- * and the jar is one of the thirteen 2.2.0 release jars. Re-pin
+ * and the jar is one of the thirteen 2.3.2 release jars. Re-pin
  * neoForge.version (and the mods.toml neoforge range) when a stable 26.3
  * loader lands.
  *
@@ -25,9 +25,8 @@ base { archivesName = 'vonixguardian-neoforge-26.3' }
 
 // All cells embed the unified root `mod_version` (see AGENTS.md version
 // contract: no per-cell suffixes). The 26.3 NeoForge loader pin is a beta
-// release, so this cell is published on the GitHub pre-release / CurseForge
-// beta channel; that is a *publication-channel* distinction, not a version
-// suffix. Re-pin neoForge.version when stable 26.3 lands.
+// build, which is a compile-pin fact, not a jar version suffix or a release
+// channel marker. Re-pin neoForge.version when stable 26.3 lands.
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(25) }

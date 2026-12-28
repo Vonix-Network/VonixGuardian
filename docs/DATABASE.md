@@ -1,6 +1,6 @@
 # VonixGuardian — Database Reference
 
-**Version:** 2.2.0
+**Version:** 2.3.2
 **Schema version:** 9 (see `vg_schema_version`; `Schema.CURRENT_VERSION`)
 **Source of truth:** `core/src/main/java/network/vonix/guardian/core/storage/Schema.java`
 

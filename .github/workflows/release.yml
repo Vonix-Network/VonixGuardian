@@ -9,6 +9,29 @@ permissions:
   contents: write
 
 jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-core-${{ hashFiles('gradle/libs.versions.toml', '**/*.gradle*') }}
+      - run: ./gradlew :core:test --no-daemon -PbuildProfile=coreonly
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-test-reports
+          path: core/build/reports/tests/test/
+
   build-all:
     name: build ${{ matrix.module }}
     runs-on: ubuntu-latest
@@ -103,6 +126,11 @@ jobs:
           path: ${{ steps.jar.outputs.path }}
           retention-days: 7
 
+  gate:
+    name: release gate
+    needs: [core, build-all, build-fabric-26x]
+    uses: ./.github/workflows/gate.yml
+
   release:
     name: publish GitHub release
     # Stable releases only. Hyphenated SemVer previews (for example
@@ -110,7 +138,7 @@ jobs:
     # from an independently accepted, explicitly scoped candidate packet.
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     runs-on: ubuntu-latest
-    needs: [build-all, build-fabric-26x]
+    needs: [build-all, build-fabric-26x, gate]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -134,6 +162,8 @@ jobs:
         id: notes
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          awk -v ver="$VERSION" 'index($0, "## [" ver "]") == 1 {p=1; next} p && /^## \[/{exit} p' CHANGELOG.md > NOTES_SECTION.md
+          test -s NOTES_SECTION.md || { echo "CHANGELOG.md has no section for [${VERSION}]" >&2; exit 1; }
           {
             echo "## VonixGuardian ${GITHUB_REF_NAME}"
             echo
@@ -141,9 +171,9 @@ jobs:
             echo
             echo "### Highlights"
             echo
-            echo "Taken from CHANGELOG.md section [2.3.2]. Schema version is 9."
+            echo "Taken from CHANGELOG.md section [${VERSION}]. Schema version is 9."
             echo
-            awk 'BEGIN{p=0} /^## \[2\.3\.1\]/{p=1; next} /^## \[/{if(p) exit} p' CHANGELOG.md
+            cat NOTES_SECTION.md
             echo
             echo "Thirteen primary jars share version ${VERSION}. The NeoForge 26.3 cell is built against the NeoForge loader pin \`26.3.0.6-beta\`. The jar name is \`vonixguardian-neoforge-26.3-${VERSION}.jar\`."
             echo
@@ -181,6 +211,7 @@ jobs:
             echo
             echo "See [CHANGELOG.md](https://github.com/Vonix-Network/VonixGuardian/blob/main/CHANGELOG.md) for the full feature surface."
           } > NOTES.md
+          rm -f NOTES_SECTION.md
           cat NOTES.md
       - uses: softprops/action-gh-release@v2
         with:

@@ -191,9 +191,13 @@ vonixguardian.command.viewothers  ← lookup/rollback can target other users wit
 
 Without LP, permission level 3 (`op`) is required for all commands.
 
-## Verified-live boot matrix (v1.0.0)
+## Historical boot matrix (v1.0.0)
 
-All 8 jars boot cleanly on a real server with SQLite schema initialised.
+This table records the eight jars that existed at v1.0.0. The current release ships
+thirteen primary jars and the CI release gate boot-checks all of them on every pull
+request and release (see `.github/workflows/gate.yml` and `scripts/gate-release.sh`).
+
+All 8 jars then in the matrix booted cleanly on a real server with SQLite schema initialised.
 Three jars (NeoForge 1.21.1, Forge 1.20.1, Fabric 1.21.1) were re-verified against the
 final v1.0.0 release artifacts downloaded from GitHub on 2026-06-28 — all green, SHA-256
 matches `SHA256SUMS` published with the release.
@@ -216,7 +220,7 @@ Every jar verified to:
 - Boot Guardian engine (`Booting VonixGuardian (db=sqlite, theme=aqua, queue.max=50000)`)
 - Initialise SQLite schema (file at expected size with all 8 tables: `vg_users`, `vg_worlds`, `vg_actions` + 4 indices, `vg_rollback_batches`, `vg_rollback_batch_actions`, `vg_schema_version`)
 - Register `/vg` command tree (deferred from `RegisterCommandsEvent` / `CommandRegistrationCallback`)
-- Complete `bootstrap complete.` before MC `Done (Xs)!`
+- Complete `bootstrap complete.` (the release gate waits for both `Done` and `bootstrap complete.`; either line may print first)
 - Survive zero JPMS `ResolutionException`, zero `UnsatisfiedLinkError`, zero shaded-library leaks (outer-jar audit: `org/slf4j/*` = 0 on every jar)
 
 ## Troubleshooting

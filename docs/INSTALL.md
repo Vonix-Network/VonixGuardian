@@ -1,8 +1,8 @@
-# VonixGuardian — Install Guide (v2.2.0)
+# VonixGuardian — Install Guide (v2.3.2)
 
 VonixGuardian is a **server-side mod**. It does **not** need to be installed on clients. Players join with a vanilla / regular modpack client; only the dedicated server (or single-player integrated server) needs the jar in `mods/`.
 
-This guide covers a clean install of v2.2.0 on a dedicated server.
+This guide covers a clean install of v2.3.2 on a dedicated server.
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ This guide covers a clean install of v2.2.0 on a dedicated server.
 - Write access to the server directory (the mod creates `config/`, `logs/`, and a SQLite DB file).
 - A few hundred MB of free disk for the audit database (grows with activity). `purge.autoPurgeSeconds` ships as `0`, which keeps rows until an operator sets a horizon.
 
-Supported loader + MC matrix (thirteen primary jars, all version `2.2.0`):
+Supported loader + MC matrix (thirteen primary jars, all version `2.3.2`):
 
 | Minecraft | Fabric | Forge | NeoForge |
 |-----------|--------|-------|----------|
@@ -31,33 +31,33 @@ No other plugin or library is required. SQLite is bundled inside the jar.
 
 ## Download
 
-Release page: <https://github.com/Vonix-Network/VonixGuardian/releases/tag/v2.2.0>
+Release page: <https://github.com/Vonix-Network/VonixGuardian/releases/tag/v2.3.2>
 
-Pick the **one** jar that matches your server's loader and Minecraft version. The NeoForge 26.3 jar uses loader pin `26.3.0.6-beta` and the same `2.2.0` artifact version as the other twelve jars.
+Pick the **one** jar that matches your server's loader and Minecraft version. The NeoForge 26.3 jar uses loader pin `26.3.0.6-beta` and the same `2.3.2` artifact version as the other twelve jars.
 
 | File | Loader | MC |
 |------|--------|----|
-| `vonixguardian-neoforge-26.3-2.2.0.jar` | NeoForge | 26.3 |
-| `vonixguardian-fabric-26.3-2.2.0.jar`   | Fabric   | 26.3 |
-| `vonixguardian-neoforge-26.2-2.2.0.jar` | NeoForge | 26.2 |
-| `vonixguardian-fabric-26.2-2.2.0.jar`   | Fabric   | 26.2 |
-| `vonixguardian-neoforge-26.1.2-2.2.0.jar` | NeoForge | 26.1.2 |
-| `vonixguardian-fabric-1.21.1-2.2.0.jar`   | Fabric   | 1.21.1 |
-| `vonixguardian-neoforge-1.21.1-2.2.0.jar` | NeoForge | 1.21.1 |
-| `vonixguardian-fabric-1.20.1-2.2.0.jar`   | Fabric   | 1.20.1 |
-| `vonixguardian-forge-1.20.1-2.2.0.jar`    | Forge    | 1.20.1 |
-| `vonixguardian-fabric-1.19.2-2.2.0.jar`   | Fabric   | 1.19.2 |
-| `vonixguardian-forge-1.19.2-2.2.0.jar`    | Forge    | 1.19.2 |
-| `vonixguardian-fabric-1.18.2-2.2.0.jar`   | Fabric   | 1.18.2 |
-| `vonixguardian-forge-1.18.2-2.2.0.jar`    | Forge    | 1.18.2 |
+| `vonixguardian-neoforge-26.3-2.3.2.jar` | NeoForge | 26.3 |
+| `vonixguardian-fabric-26.3-2.3.2.jar`   | Fabric   | 26.3 |
+| `vonixguardian-neoforge-26.2-2.3.2.jar` | NeoForge | 26.2 |
+| `vonixguardian-fabric-26.2-2.3.2.jar`   | Fabric   | 26.2 |
+| `vonixguardian-neoforge-26.1.2-2.3.2.jar` | NeoForge | 26.1.2 |
+| `vonixguardian-fabric-1.21.1-2.3.2.jar`   | Fabric   | 1.21.1 |
+| `vonixguardian-neoforge-1.21.1-2.3.2.jar` | NeoForge | 1.21.1 |
+| `vonixguardian-fabric-1.20.1-2.3.2.jar`   | Fabric   | 1.20.1 |
+| `vonixguardian-forge-1.20.1-2.3.2.jar`    | Forge    | 1.20.1 |
+| `vonixguardian-fabric-1.19.2-2.3.2.jar`   | Fabric   | 1.19.2 |
+| `vonixguardian-forge-1.19.2-2.3.2.jar`    | Forge    | 1.19.2 |
+| `vonixguardian-fabric-1.18.2-2.3.2.jar`   | Fabric   | 1.18.2 |
+| `vonixguardian-forge-1.18.2-2.3.2.jar`    | Forge    | 1.18.2 |
 
 Also download `SHA256SUMS` from the same release page.
 
 Example (download the 1.20.1 Forge jar and the checksum file):
 
 ```bash
-curl -LO https://github.com/Vonix-Network/VonixGuardian/releases/download/v2.2.0/vonixguardian-forge-1.20.1-2.2.0.jar
-curl -LO https://github.com/Vonix-Network/VonixGuardian/releases/download/v2.2.0/SHA256SUMS
+curl -LO https://github.com/Vonix-Network/VonixGuardian/releases/download/v2.3.2/vonixguardian-forge-1.20.1-2.3.2.jar
+curl -LO https://github.com/Vonix-Network/VonixGuardian/releases/download/v2.3.2/SHA256SUMS
 ```
 
 ## Verify the download
@@ -71,7 +71,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 Expected output (for the jar you downloaded):
 
 ```
-vonixguardian-forge-1.20.1-2.2.0.jar: OK
+vonixguardian-forge-1.20.1-2.3.2.jar: OK
 ```
 
 If you see `FAILED`, delete the jar and re-download. Do not run unverified jars.
@@ -81,7 +81,7 @@ If you see `FAILED`, delete the jar and re-download. Do not run unverified jars.
 Stop the server, then drop the verified jar into the server's `mods/` directory:
 
 ```bash
-cp vonixguardian-forge-1.20.1-2.2.0.jar /path/to/server/mods/
+cp vonixguardian-forge-1.20.1-2.3.2.jar /path/to/server/mods/
 ```
 
 That is the entire install step. There is no separate library, coremod, or config to pre-stage. The mod ships its SQLite driver inside its own jar.
@@ -130,7 +130,7 @@ Then look for the **bootstrap complete** line, which is emitted after the engine
 [Server thread/INFO] [VonixGuardian]: VonixGuardian bootstrap complete.
 ```
 
-`bootstrap complete.` appears **before** Minecraft's own `Done (Xs)!` line. If `Done` prints first and `bootstrap complete.` never appears, treat it as a failed install.
+`bootstrap complete.` confirms the engine is up and `/vg` is registered. It can print just before or just after Minecraft's own `Done (Xs)!` line — wait for both. If `Done` prints and `bootstrap complete.` never appears, treat it as a failed install.
 
 Once players can log in, run in-game (or from the server console):
 
@@ -154,7 +154,7 @@ If the load line never appears, `/vg status` reports an error, or the server cra
 
 - [`docs/USAGE.md#troubleshooting`](USAGE.md#troubleshooting)
 
-That section covers the usual culprits: wrong loader jar for the MC version, Java version mismatch (26.1.2, 26.2, and 26.3 require Java 25; 1.21.1 requires Java 21), `mods/` directory not being read by the launcher, leftover jars from another version conflicting with the v2.2.0 jar, and permission errors writing `vonixguardian.db` or `config/vonixguardian/`.
+That section covers the usual culprits: wrong loader jar for the MC version, Java version mismatch (26.1.2, 26.2, and 26.3 require Java 25; 1.21.1 requires Java 21), `mods/` directory not being read by the launcher, leftover jars from another version conflicting with the v2.3.2 jar, and permission errors writing `vonixguardian.db` or `config/vonixguardian/`.
 
 ## See also
 

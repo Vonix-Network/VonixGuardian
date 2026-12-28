@@ -68,23 +68,35 @@ class RetentionAndConfirmDefaultsTest {
         assertThat(faq).contains("privacy.hashIps: false");
         assertThat(faq).doesNotContain("The default is\n`hashIps: true`");
         assertThat(faq).contains("JSON-lines");
+        String props = Files.readString(root.resolve("gradle.properties"));
+        String version = null;
+        for (String line : props.split("\\R")) {
+            if (line.startsWith("mod_version=")) {
+                version = line.substring("mod_version=".length()).trim();
+            }
+        }
+        assertThat(version).as("gradle.properties must declare mod_version").isNotBlank();
         String changelog = Files.readString(root.resolve("CHANGELOG.md"));
-        int start = changelog.indexOf("## [2.3.1]");
-        int end = changelog.indexOf("## [2.3.0]");
-        assertThat(start).isGreaterThanOrEqualTo(0);
-        assertThat(end).isGreaterThan(start);
-        String section = changelog.substring(start, end);
+        int start = changelog.indexOf("## [" + version + "]");
+        assertThat(start).as("CHANGELOG must have a section for " + version).isGreaterThanOrEqualTo(0);
+        int next = changelog.indexOf("\n## [", start + 1);
+        String section = next > start ? changelog.substring(start, next) : changelog.substring(start);
         assertThat(section).doesNotContain("2.1.2-beta");
         assertThat(section).doesNotContain("nine-cell");
         String workflow = Files.readString(root.resolve(".github/workflows/release.yml"));
         assertThat(workflow).doesNotContain("schema v8");
         // The workflow must extract release notes from the section for the version
-        // being tagged. Pinning a literal here is what let a 2.3.0 tag ship 2.2.0
-        // notes: the assertion passed while the workflow was wrong.
+        // being tagged. A literal version here let a 2.3.0 tag ship 2.2.0 notes,
+        // and then made 2.3.2's workflow extract the 2.3.1 section while claiming
+        // [2.3.2]. The extraction is now driven by the tag, and the release job
+        // waits for the 13-lane gate.
         assertThat(workflow)
-            .as("release notes must come from the current CHANGELOG section, not a stale one")
-            .contains("## \\[2\\.3\\.1\\]")
-            .doesNotContain("## \\[2\\.3\\.0\\]");
+            .as("release notes must be extracted from the tagged version's CHANGELOG section")
+            .contains("awk -v ver=\"$VERSION\"")
+            .contains("index($0, \"## [\" ver \"]\") == 1")
+            .contains("Taken from CHANGELOG.md section [${VERSION}].")
+            .doesNotContain("## \\[2\\.3\\.")
+            .doesNotContain("## \\[2\\.2\\.");
         assertThat(workflow).contains("prerelease: false");
     }
 

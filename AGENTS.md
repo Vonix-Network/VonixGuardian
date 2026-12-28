@@ -4,18 +4,18 @@
 
 - **Repository:** `Vonix-Network/VonixGuardian`
 - **Default branch:** `main`
-- **Project release:** **`2.2.0`** (`mod_version` in `gradle.properties`)
+- **Project release:** **`2.3.2`** (`mod_version` in `gradle.properties`)
 - **Schema:** **9** (`Schema.CURRENT_VERSION`)
 - **Primary jars:** **13**
 - **Project role:** server-side audit, attribution, lookup, rollback, purge, and database utilities for modded Minecraft
 
-This repository contains every supported Minecraft/loader lane. It is independent of VSU and Viscord version numbering. The published `3.0.0-m1` preview remains separate historical provenance and is not relabeled by `2.2.0`. Historical `2.1.x` changelog sections stay historical.
+This repository contains every supported Minecraft/loader lane. It is independent of VSU and Viscord version numbering. The published `3.0.0-m1` preview remains separate historical provenance and is not relabeled by `2.3.2`. Historical `2.1.x` changelog sections stay historical.
 
 ## Read first
 
 1. `AGENTS.md` (this file)
 2. `README.md`
-3. `CHANGELOG.md` section `[2.2.0]`
+3. `CHANGELOG.md` section `[2.3.2]`
 4. Root `gradle.properties`, `settings.gradle`, and `.github/workflows/release.yml`
 5. The selected `mc-<version>/` module's `build.gradle`
 6. `core/src/main/java/network/vonix/guardian/core/storage/Schema.java` before any storage change
@@ -34,9 +34,9 @@ This repository contains every supported Minecraft/loader lane. It is independen
 | 26.3 | NeoForge | `mc-26.3/` | `mc263` | 25 | 9.2.0 |
 | 26.3 | Fabric | `mc-26.3/` | `mc263fabric` | 25 | 9.6.0 |
 
-That is thirteen primary jars. Every jar embeds root `mod_version` `2.2.0`. Do not add a per-cell `-beta` suffix.
+That is thirteen primary jars. Every jar embeds root `mod_version` `2.3.2`. Do not add a per-cell `-beta` suffix.
 
-The 26.3 NeoForge **loader pin** is `26.3.0.6-beta` (`mc-26.3/neoforge/build.gradle`). That pin is the NeoForge version the cell compiles against. The published jar name is `vonixguardian-neoforge-26.3-2.2.0.jar`.
+The 26.3 NeoForge **loader pin** is `26.3.0.6-beta` (`mc-26.3/neoforge/build.gradle`). That pin is the NeoForge version the cell compiles against. The published jar name is `vonixguardian-neoforge-26.3-2.3.2.jar`.
 
 Fabric 26.2 is included only under `mc262fabric`. Fabric 26.3 is included only under `mc263fabric`. Loom 1.17.21 requires Gradle 9.5+, so those Fabric cells must not be configured by `mc262`, `mc263`, or `all` (those profiles run on Gradle 9.2.0 or 8.10.2). Do not bump the root 8.10.2 wrapper to satisfy one cell.
 
@@ -44,7 +44,7 @@ Fabric 26.2 is included only under `mc262fabric`. Fabric 26.3 is included only u
 
 ## Version contract
 
-- `2.2.0` is the embedded public version on every current cell.
+- `2.3.2` is the embedded public version on every current cell.
 - The historical Milestone 1 preview artifact embeds `3.0.0-m1`. Leave that provenance immutable.
 - Historical tags such as `v1.0.0`, `v1.4.1`, `v1.4.3`, and `v2.1.0` stay immutable.
 - Do not add Minecraft or loader suffixes to the embedded public version. Those belong in artifact names.
@@ -57,7 +57,8 @@ The authoritative release workflow is `.github/workflows/release.yml`.
 - `workflow_dispatch` builds the matrix and does not publish.
 - A `v*` tag without a hyphen runs the release job. `prerelease` stays false.
 - The release job requires exactly **13** jars and writes `SHA256SUMS`.
-- Release notes are extracted from the `## [2.2.0]` changelog section. Do not hardcode an older release's highlights.
+- Release notes are extracted by `release.yml` from the `## [<tagged-version>]` changelog section; do not hardcode an older release's section.
+- `.github/workflows/gate.yml` boot-checks all thirteen jars on pull requests (`build.yml`) and releases (`release.yml`); the 1.18.2–1.21.1 lanes run the rollback scene (`full`), the 26.x lanes run `boot`. A release job is blocked unless the gate is green.
 - NeoForge 26.2 and 26.3 jobs stay on Gradle 9.2.0. Fabric 26.2 and 26.3 jobs stay on Gradle 9.6.0.
 - Gradle 8.x cannot load Java 25 bytecode.
 - CI does not deploy, restart, or migrate a live server or database.
@@ -89,7 +90,7 @@ A green core test run is not a dedicated-server boot. A green loader build is no
 
 ## Packaging rules
 
-- Preserve loader-specific metadata. Every current artifact expands `2.2.0`.
+- Preserve loader-specific metadata. Every current artifact expands `2.3.2`.
 - Keep Fabric nested core JAR names synchronized with the core artifact version.
 - Keep NeoForge Jar-in-Jar and Shadow relocation rules intact. SQLite JNI must not be relocated in a way that breaks native symbol lookup.
 - The release selection excludes sources, dev, slim, and shadow artifacts.
@@ -110,7 +111,7 @@ Report static build evidence separately from dedicated-server or production-data
 
 README, docs, changelog, and release notes must agree on:
 
-- release `2.2.0` and schema 9;
+- release `2.3.2` and schema 9;
 - the thirteen-jar matrix above;
 - the 26.3 NeoForge loader pin `26.3.0.6-beta`, without calling the jar a prerelease;
 - `privacy.hashIps` default **false**, and a hard validation error (not a warning) when hashing is enabled with the placeholder salt;
